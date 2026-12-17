@@ -33,7 +33,7 @@ Cloudflare Workers.
 - `bun run format:check` (`prettier --check .`) — whole-repo format check via Prettier +
   `@tobysmith568/prettier-config` (bundles `prettier-plugin-astro`, so `.astro` goes through the
   same tool as everything else); `bun run format` (`prettier --write .`) to fix.
-  `worker-configuration.d.ts` and `dist` are in `.prettierignore`.
+  `dist` and `.cloudflare` are in `.prettierignore`.
   `docs/adrs/0002-prettier-over-oxfmt.md` records why Prettier over oxfmt.
 - `bunx astro sync` — regenerate content collection types after editing `src/content.config.ts`
 - `bun run e2e` (`playwright test`) — run the Playwright E2E suite (chromium + firefox
