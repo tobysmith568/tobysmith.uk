@@ -12,13 +12,20 @@ Cloudflare Workers.
 - `bun install` — install dependencies
 - `bun run dev` / `bun run start` — start the Astro dev server (runs through the Cloudflare
   adapter's Vite plugin against the real `workerd` runtime, not a plain Node server)
-- `bun run build` — type-check (`astro check`) then build to `dist/` (`dist/client/` static
-  assets + `dist/server/` worker code, per the Cloudflare adapter's output shape)
-- `bun run preview` — serve the built `dist/` output locally via `workerd`
-- `bunx wrangler dev` — run the built site as an actual Worker locally (auto-detects
-  `dist/client/wrangler.json`, a redirected config Astro's build writes); needs a build first
-- `bun run generate-types` (`wrangler types`) — regenerate `worker-configuration.d.ts` after
-  editing `wrangler.jsonc`
+- `bun run build` — type-check (`astro check`) then build. The Cloudflare adapter writes the
+  Worker, its assets and a `config.json` to `.cloudflare/output/v1/` ("Build Output", gitignored;
+  there is no `dist/` any more). The build also writes `.cloudflare/types/index.d.ts`, the
+  `Cloudflare.Env`/runtime types that `tsconfig.json` includes (regenerated on every dev/build,
+  so there's no separate types script)
+- `bun run preview` — serve the built output locally via `workerd`. Needs a build first. Under a
+  coding agent `astro preview` detaches into the background (`astro preview stop` ends it);
+  pass `--ignore-lock` to keep it in the foreground
+- `bunx cf deploy --prebuilt --dry-run` — validate the built output as a deploy would, with no
+  credentials and no upload. `cf` is Cloudflare's CLI (a devDependency, config in
+  `cloudflare.config.ts`); **Node must be installed**: `bunx cf` and `bun run` hand
+  `cf`/`astro` to Node through their shebangs, but with no `node` on the `PATH` (or with
+  `bunx --bun`) any command that loads that config fails (see
+  `docs/adrs/0003-cf-cli-over-wrangler.md`)
 - `bun run lint` (`eslint .`) — lint check; `bunx eslint . --fix` to autofix. `eslint.config.mjs`
   (flat config) layers `typescript-eslint/recommended`, `eslint-plugin-astro`'s `flat/recommended`
   and `flat/jsx-a11y-recommended` (real `.astro` **template** a11y linting), plus
@@ -28,12 +35,12 @@ Cloudflare Workers.
 - `bun run format:check` (`prettier --check .`) — whole-repo format check via Prettier +
   `@tobysmith568/prettier-config` (bundles `prettier-plugin-astro`, so `.astro` goes through the
   same tool as everything else); `bun run format` (`prettier --write .`) to fix.
-  `worker-configuration.d.ts` and `dist` are in `.prettierignore`.
+  `dist` and `.cloudflare` are in `.prettierignore`.
   `docs/adrs/0002-prettier-over-oxfmt.md` records why Prettier over oxfmt.
 - `bunx astro sync` — regenerate content collection types after editing `src/content.config.ts`
 - `bun run e2e` (`playwright test`) — run the Playwright E2E suite (chromium + firefox
   projects). Playwright's own `webServer` runs `bun run e2e:serve`
-  (`generate:licenses` → `astro build --mode development` → `wrangler dev --port 8788`) and
+  (`generate:licenses` → `astro build --mode development` → `astro preview --port 8788 --ignore-lock`) and
   waits on `http://localhost:8788` (`playwright.config.ts`'s `baseURL`); locally it reuses an
   already-running server on that port. `bun run e2e:ui` opens the Playwright UI. Needs
   `.dev.vars` present (copy `.dev.vars.example`) and browsers installed
@@ -43,10 +50,11 @@ Cloudflare Workers.
 `bun run dev`/`start`/`build` all run `bun run generate:licenses` first via `pre*` package.json
 script hooks (Bun supports npm-style lifecycle hooks) — see "License list" below.
 
-CI (`.github/workflows/integration.yml`) runs ESLint, Prettier, `bun run build`, and the
-Playwright suite (chromium + firefox). The `e2e` job installs Playwright browsers, copies
+CI (`.github/workflows/integration.yml`) runs ESLint, Prettier, `bun run build` (followed by a
+`cf deploy --prebuilt --dry-run` check, then uploading `.cloudflare/output` as the `Build`
+artifact), and the Playwright suite (chromium + firefox). The `e2e` job installs Playwright browsers, copies
 `.dev.vars.example` → `.dev.vars`, then runs `bunx playwright test` — the `webServer` in
-`playwright.config.ts` handles the licenses/build/`wrangler dev` chain itself (so there's no
+`playwright.config.ts` handles the licenses/build/preview chain itself (so there's no
 separate build step for that job, and `E2E=true` reaches `astro build` via `webServer.env`).
 `integration.yml` triggers on PRs to `main` and pushes to `renovate/*`, and is also
 `workflow_call`ed by `deployment.yml` (which runs on push to `main` — see Deployment).
@@ -153,7 +161,7 @@ separate build step for that job, and `E2E=true` reaches `astro build` via `webS
   action re-validates input with its own Zod schema, verifies the Turnstile token server-side
   (`src/actions/contact/verifyTurnstileToken.ts`, against Cloudflare's own siteverify endpoint),
   then sends the email (`src/actions/contact/sendPlainTextEmail.ts`, via `mimetext` + the `SEB`
-  `send_email` binding declared in `wrangler.jsonc`). On a send failure the action logs the real
+  `send_email` binding declared in `cloudflare.config.ts`). On a send failure the action logs the real
   error server-side (`console.error`, visible in Worker tail logs) and throws an `ActionError`
   with a generic user-facing message — raw error strings can carry internal binding detail, so
   they never reach the browser. **This backend used to live in a separate Cloudflare Worker repo
@@ -212,11 +220,11 @@ separate build step for that job, and `E2E=true` reaches `astro build` via `webS
 - **E2E tests** (Playwright, `playwright.config.ts`) follow a page-object pattern:
   `e2e/**/*.spec.ts` specs pair with `e2e/page-objects/**/*.po.ts` — one page object per route
   (constructor takes `Page`, getters return `Locator`), exposing selectors/actions rather than
-  specs touching the DOM directly. Suite runs against the built site under `wrangler dev` (real
-  workerd), not `astro preview`, so the contact-form Action's real request path is exercised.
+  specs touching the DOM directly. Suite runs against the built site under `astro preview` (the adapter
+  serves the build in real workerd), so the contact-form Action's real request path is exercised.
   The **contact-form flow is tested end-to-end** — real `/_actions/contact` route, Zod schema,
   `ActionError` mapping, `#result-message` UI, and (happy path) a real server-side Turnstile
-  siteverify call + a real local `SEB` email send (`.wrangler/tmp/`). Only the two external
+  siteverify call + a real local `SEB` email send. Only the two external
   boundaries are stubbed, both driven by test input so a single server covers every outcome:
   - **Server side**: `astro.config.mjs`'s `e2e-contact-stubs` Vite plugin (active only when
     `E2E=true`) redirects `src/actions/contact/{verifyTurnstileToken,sendPlainTextEmail}` to the
@@ -234,26 +242,28 @@ separate build step for that job, and `E2E=true` reaches `astro build` via `webS
   bindings/secrets via `import { env } from "cloudflare:workers"` (the current adapter's
   `Astro.locals.runtime.env` was
   removed — using it now throws, pointing at this import instead). `TURNSTILE_ENDPOINT` is a plain,
-  non-sensitive `vars` entry in `wrangler.jsonc`; `EMAIL_TO`/`EMAIL_FROM`/`TURNSTILE_SECRET_KEY` are
-  real Worker secrets (`wrangler secret put`, never committed) and are typed by hand in
-  `src/env.d.ts` (augmenting `Cloudflare.Env`) since `wrangler types` only knows about bindings/vars
-  actually declared in `wrangler.jsonc`. Locally, `wrangler dev`/`astro dev`/`astro build` read
-  `.dev.vars` (gitignored) for these instead — seeded with Cloudflare's published "always passes"
+  non-sensitive `bindings.text()` entry in `cloudflare.config.ts`; `EMAIL_TO`/`EMAIL_FROM`/
+  `TURNSTILE_SECRET_KEY` are declared there as `bindings.secret()` (so the generated
+  `.cloudflare/types` types them) and are real Worker secrets whose values are never committed
+  (`deployment.yml` uploads them with `cf deploy --secrets-file`). Locally, `astro dev`/
+  `astro preview`/`astro build` read `.dev.vars` (gitignored) for these instead — seeded with Cloudflare's published "always passes"
   Turnstile test secret. `.dev.vars.example` (committed, all-public test values) is what a new
   checkout / the CI E2E job copies to `.dev.vars`.
-- **Deployment**: `wrangler.jsonc` configures the Cloudflare Worker (`name: "tobysmith-uk"`,
-  `main` pointing at the adapter's own generated server entrypoint, an `ASSETS` binding at
-  `./dist`, a `send_email` binding named `SEB` with **no** `destination_address` — this repo is
-  public, so the real recipient only ever lives in the `EMAIL_TO` secret, never committed —
-  `compatibility_flags: ["global_fetch_strictly_public"]` (not `nodejs_compat` — nothing in the
-  deployed bundle uses Node builtins), and `observability.enabled`).
-  `deployment.yml` (push to `main`) builds via `integration.yml`, downloads that build artifact,
-  then deploys with `cloudflare/wrangler-action`, which also pushes
-  `EMAIL_TO`/`EMAIL_FROM`/`TURNSTILE_SECRET_KEY` as real Worker secrets (via its `secrets:` input,
-  sourced from matching GitHub Actions secrets). It reads the `CLOUDFLARE_API_TOKEN` /
-  `CLOUDFLARE_ACCOUNT_ID` GitHub secrets for auth. Locally, `wrangler dev`/`wrangler deploy` auth
-  via `wrangler login` (personal OAuth), no stored token needed.
-- **Package manager**: Bun (`bun.lock`). `astro`/`wrangler`/`playwright` are
+- **Deployment**: `cloudflare.config.ts` configures the Cloudflare Worker (`worker.name:
+"tobysmith-uk"`, `entrypoint` pointing at the adapter's own server entrypoint, an `ASSETS`
+  binding, a `send_email` binding named `SEB` with **no** destination address: this repo is
+  public, so the real recipient only ever lives in the `EMAIL_TO` secret, never committed,
+  `compatibilityFlags: ["global_fetch_strictly_public"]` (not `nodejs_compat`: nothing in the
+  deployed bundle uses Node builtins, which is why `sendPlainTextEmail.ts` imports
+  `mimetext/browser` rather than the Node entry), `domains: ["tobysmith.uk"]` and
+  `observability.enabled`). `deployment.yml` (push to `main`) builds via `integration.yml`,
+  downloads that build artifact into `.cloudflare/output`, writes the three secrets from GitHub
+  Actions secrets to a JSON file in the runner's temp directory, then runs
+  `cf deploy --prebuilt --secrets-file <file>`. It reads the `CLOUDFLARE_API_TOKEN` /
+  `CLOUDFLARE_ACCOUNT_ID` GitHub secrets for auth. Locally, `cf auth login` (personal OAuth)
+  covers `cf deploy`, no stored token needed. Wrangler is no longer a dependency (see
+  `docs/adrs/0003-cf-cli-over-wrangler.md`).
+- **Package manager**: Bun (`bun.lock`). `astro`/`cf`/`playwright` are
   invoked directly via `bunx` (or `bun run <script>` for the `package.json` script aliases) —
   there's no `bunx`-equivalent-of-`pnpm exec` distinction to worry about, both resolve the same
   local binaries.

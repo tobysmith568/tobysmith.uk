@@ -3,7 +3,7 @@ import { IndexPageObject } from "./page-objects/index.po";
 import { stubTurnstile } from "./support/turnstile";
 
 // These exercise the contact-form path end-to-end against the real Astro Action running under
-// `wrangler dev`: the browser form, `parseFormData`, the `actions.contact()` RPC, the
+// `astro preview` (the real workerd runtime): the browser form, `parseFormData`, the `actions.contact()` RPC, the
 // `/_actions/contact` route, the action's own Zod schema, `ActionError` -> HTTP mapping, the
 // MIME message construction, and the `#result-message` UI. Only the two calls that would leave
 // the machine - Turnstile verification and the email send - are swapped for stubs by the

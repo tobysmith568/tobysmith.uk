@@ -1,4 +1,4 @@
-# Example local dev secrets for `wrangler dev` / `astro dev` / `astro build`.
+# Example local dev secrets for `astro dev` / `astro preview` / `astro build`.
 #
 # Copy to `.dev.vars` (gitignored) for local work. CI copies this file verbatim for the
 # Playwright E2E run. Every value here is safe to commit: TURNSTILE_SECRET_KEY is Cloudflare's

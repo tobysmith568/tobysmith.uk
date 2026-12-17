@@ -16,6 +16,9 @@ defaults:
   run:
     shell: pwsh
 
+env:
+  CF_SEND_TELEMETRY: "false"
+
 jobs:
   lint:
     name: Lint
@@ -68,17 +71,26 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
       - name: Install dependencies
         run: bun install
 
       - name: Build
         run: bun run build
 
+      - name: Validate deployment
+        run: bunx cf deploy --prebuilt --dry-run
+
       - name: Upload Build
         uses: actions/upload-artifact@v7
         with:
           name: Build
-          path: ./dist
+          path: ./.cloudflare/output
+          include-hidden-files: true
           retention-days: 1
 
   e2e:
@@ -93,6 +105,11 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
       - name: Install dependencies
         run: bun install
 
@@ -104,8 +121,6 @@ jobs:
 
       - name: Run E2E Tests
         run: bunx playwright test
-        env:
-          WRANGLER_SEND_METRICS: "false"
 
       - name: Upload Playwright report
         if: always()
