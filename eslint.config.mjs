@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default [
   {
-    ignores: ["dist/**", ".astro/**", "worker-configuration.d.ts"]
+    ignores: ["dist/**", ".astro/**", ".cloudflare/**"]
   },
   ...tseslint.configs.recommended,
   ...eslintPluginAstro.configs["flat/recommended"],

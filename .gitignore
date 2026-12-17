@@ -7,9 +7,12 @@ dist/
 # generated at build/dev time, see scripts/generate-licenses.mjs
 src/data/licenses.generated.json
 
-# wrangler local dev state and secrets
-.wrangler/
-.dev.vars
+# cf build output, generated types and local dev state
+.cloudflare/
+
+# local dev secrets (the committed example is the template)
+.dev.vars*
+!.dev.vars.example
 
 # dependencies
 node_modules/

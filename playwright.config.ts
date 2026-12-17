@@ -1,11 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// The suite runs against the built site served by `wrangler dev` (the real workerd runtime),
-// not `astro preview` - the contact-form Action needs the actual Worker request path, bindings,
-// and `cloudflare:workers` env. `bun run e2e:serve` builds with `--mode development` (so the
-// always-passes Turnstile test key from `.env.development` is baked in) and starts wrangler on
-// 8788. `E2E=true` makes astro.config.mjs swap the two external contact-form calls
-// (Turnstile verify, email send) for the sentinel-driven stubs in src/actions/contact/testing/.
+// The suite runs against the built site served by `astro preview`, which with the Cloudflare
+// adapter runs the build output in the real workerd runtime: the contact-form Action needs the
+// actual Worker request path, bindings, and `cloudflare:workers` env. `bun run e2e:serve` builds
+// with `--mode development` (so the always-passes Turnstile test key from `.env.development` is
+// baked in) and serves it on 8788. `--ignore-lock` keeps the server in the foreground: without
+// it, `astro preview` detaches into the background when it detects a coding agent, which
+// Playwright reads as the web server exiting early. `E2E=true` makes astro.config.mjs swap the
+// two external contact-form calls (Turnstile verify, email send) for the sentinel-driven stubs
+// in src/actions/contact/testing/.
 const PORT = 8788;
 const baseURL = `http://localhost:${PORT}`;
 

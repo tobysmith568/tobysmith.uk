@@ -1,5 +1,7 @@
 import { EmailMessage } from "cloudflare:email";
-import { createMimeMessage } from "mimetext";
+// The Node entry pulls in `mime-types`, which `require`s the Node `path` builtin. The Worker has no
+// Node compat, so use the browser entry, which has no Node dependencies.
+import { createMimeMessage } from "mimetext/browser";
 
 type Success = { success: true };
 type Failure = { success: false; error: string };

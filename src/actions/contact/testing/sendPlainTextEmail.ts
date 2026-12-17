@@ -7,8 +7,8 @@ import { sendPlainTextEmail as sendReal } from "../sendPlainTextEmail";
  *
  * A message containing the marker `[e2e:send-fail]` forces the failure branch (the Playwright
  * spec types that marker into the message field). Anything else delegates to the real sender,
- * which under `wrangler dev` writes a real `.eml` to `.wrangler/tmp/` via the local `SEB`
- * binding and returns success.
+ * which under the local workerd runtime sends through the local `SEB` binding (a real `.eml`
+ * on disk, nothing leaves the machine) and returns success.
  */
 export const sendPlainTextEmail: typeof sendReal = (fromName, subject, message, email, seb) => {
   if (message.includes("[e2e:send-fail]")) {

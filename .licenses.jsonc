@@ -24,7 +24,7 @@
 
     // LGPL-3.0-or-later native libvips binaries used by sharp. astro.config.mjs sets
     // imageService: "compile" so every image-bearing route is prerendered and images are
-    // optimized once at build time; sharp is also used by wrangler/miniflare for local dev only.
+    // optimized once at build time; sharp is also used by the Cloudflare local dev runtime (miniflare) only.
     // Not redistributed in the deployed website output.
     "@img/sharp-libvips-linux-x64",
     "@img/sharp-libvips-linuxmusl-x64"

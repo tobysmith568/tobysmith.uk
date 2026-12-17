@@ -1,5 +1,5 @@
 dist
-worker-configuration.d.ts
+.cloudflare
 test-results
 playwright-report
 blob-report
