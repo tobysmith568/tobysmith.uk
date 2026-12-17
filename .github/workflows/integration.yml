@@ -83,7 +83,7 @@ jobs:
         run: bun run build
 
       - name: Validate deployment
-        run: npx cf deploy --prebuilt --dry-run
+        run: bunx cf deploy --prebuilt --dry-run
 
       - name: Upload Build
         uses: actions/upload-artifact@v7

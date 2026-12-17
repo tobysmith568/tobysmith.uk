@@ -15,9 +15,13 @@ Decisions that were not obvious:
   and for the adapter to load the config. A second copy from another installer would only
   drift from it, and a global `cf` hands each command to the project's copy anyway. This repo
   has no mise config; the Node version is set per workflow with `actions/setup-node`.
-- **`cf` needs Node, not Bun.** Its docs say commands that load `cloudflare.config.ts` fail on
-  Bun. Bun stays the package manager and script runner (the `astro`/`cf` binaries run under Node
-  through their shebangs), but CI jobs that build, serve or deploy now install Node too.
+- **`cf` needs Node installed, but Bun can still launch it.** Its docs say commands that load
+  `cloudflare.config.ts` fail on Bun. Bun stays the package manager and script runner, and
+  `bunx cf` / `bun run build` work because the `cf` and `astro` binaries start with a Node
+  shebang. Tested directly: with Node on the `PATH` they build fine; with no `node` on the `PATH`,
+  or with `bunx --bun`, `cf build` and `astro build` fail with "cloudflare.config.ts loading is not
+  supported on Bun". `cf deploy --prebuilt` never loads the config, so it works either way. CI
+  jobs that build, serve or deploy therefore install Node (`actions/setup-node`) and use `bunx`.
 - **Secrets are declared as `bindings.secret()`** (`EMAIL_TO`, `EMAIL_FROM`,
   `TURNSTILE_SECRET_KEY`), which makes the generated `.cloudflare/types/index.d.ts` type them and
   removes the hand-written `Cloudflare.Env` augmentation. Their values are still never

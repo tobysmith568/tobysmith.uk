@@ -20,10 +20,12 @@ Cloudflare Workers.
 - `bun run preview` — serve the built output locally via `workerd`. Needs a build first. Under a
   coding agent `astro preview` detaches into the background (`astro preview stop` ends it);
   pass `--ignore-lock` to keep it in the foreground
-- `npx cf deploy --prebuilt --dry-run` — validate the built output as a deploy would, with no
+- `bunx cf deploy --prebuilt --dry-run` — validate the built output as a deploy would, with no
   credentials and no upload. `cf` is Cloudflare's CLI (a devDependency, config in
-  `cloudflare.config.ts`); **it needs Node, not Bun**, for any command that loads that config
-  (see `docs/adrs/0003-cf-cli-over-wrangler.md`), hence `npx`, not `bunx`
+  `cloudflare.config.ts`); **Node must be installed**: `bunx cf` and `bun run` hand
+  `cf`/`astro` to Node through their shebangs, but with no `node` on the `PATH` (or with
+  `bunx --bun`) any command that loads that config fails (see
+  `docs/adrs/0003-cf-cli-over-wrangler.md`)
 - `bun run lint` (`eslint .`) — lint check; `bunx eslint . --fix` to autofix. `eslint.config.mjs`
   (flat config) layers `typescript-eslint/recommended`, `eslint-plugin-astro`'s `flat/recommended`
   and `flat/jsx-a11y-recommended` (real `.astro` **template** a11y linting), plus
