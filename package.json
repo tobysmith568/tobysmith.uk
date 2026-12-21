@@ -16,18 +16,17 @@
     "astro": "astro",
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
-    "e2e:serve": "bun run generate:licenses && astro build --mode development && wrangler dev --port 8788",
+    "e2e:serve": "bun run generate:licenses && astro build --mode development && astro preview --port 8788 --ignore-lock",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "license-check": "license-cop",
-    "generate-types": "wrangler types",
     "generate:licenses": "bun scripts/generate-licenses.mjs"
   },
   "dependencies": {
     "@astrojs/alpinejs": "^1.0.0",
     "@astrojs/check": "^0.9.10",
-    "@astrojs/cloudflare": "^14.4.9",
+    "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/mdx": "^8.0.0",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.3",
@@ -42,7 +41,6 @@
     "mimetext": "^3.0.28",
     "sharp": "^0.35.0",
     "typescript": "^6.0.0",
-    "wrangler": "^4.126.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
@@ -50,6 +48,7 @@
     "@playwright/test": "^1.62.1",
     "@tobysmith568/prettier-config": "^2.1.0",
     "@types/node": "^26.0.0",
+    "cf": "^1.1.0",
     "eslint": "^10.9.1",
     "eslint-plugin-astro": "^3.1.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",

@@ -40,6 +40,11 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
       - name: Install dependencies
         run: bun install
 
@@ -47,24 +52,29 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: Build
-          path: ./dist
+          path: ./.cloudflare/output
 
-      - name: Deploy
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          packageManager: bun
-          # The Astro Cloudflare adapter writes the real deploy config into the build output;
-          # the repo-root wrangler.jsonc is only the pre-build stub. The `.wrangler/deploy`
-          # redirect that points wrangler at it locally isn't part of the `dist` artifact, so
-          # target it explicitly here.
-          command: deploy --config dist/server/wrangler.json
-          secrets: |
-            EMAIL_TO
-            EMAIL_FROM
-            TURNSTILE_SECRET_KEY
+      # `cf deploy` uploads secrets from a JSON file, so build one from the GitHub secrets. It lives
+      # in the runner's temp directory, never in the workspace.
+      - name: Write secrets file
+        run: |
+          $secrets = @{
+            EMAIL_TO = $env:EMAIL_TO
+            EMAIL_FROM = $env:EMAIL_FROM
+            TURNSTILE_SECRET_KEY = $env:TURNSTILE_SECRET_KEY
+          }
+          $missing = $secrets.Keys | Where-Object { [string]::IsNullOrWhiteSpace($secrets[$_]) }
+          if ($missing) {
+            throw "Missing or empty GitHub secrets: $($missing -join ', ')"
+          }
+          $secrets | ConvertTo-Json | Set-Content -Path "$env:RUNNER_TEMP/secrets.json"
         env:
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+
+      - name: Deploy
+        run: bunx cf deploy --prebuilt --secrets-file "$env:RUNNER_TEMP/secrets.json"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
