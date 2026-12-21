@@ -21,8 +21,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "license-check": "license-cop",
-    "generate:licenses": "bun scripts/generate-licenses.mjs",
-    "deploy": "cf deploy"
+    "generate:licenses": "bun scripts/generate-licenses.mjs"
   },
   "dependencies": {
     "@astrojs/alpinejs": "^1.0.0",
@@ -45,7 +44,6 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^2.0.0",
     "@license-cop/permissive": "^2.2.1",
     "@playwright/test": "^1.62.1",
     "@tobysmith568/prettier-config": "^2.1.0",

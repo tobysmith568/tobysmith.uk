@@ -249,8 +249,8 @@ separate build step for that job, and `E2E=true` reaches `astro build` via `webS
   `astro preview`/`astro build` read `.dev.vars` (gitignored) for these instead — seeded with Cloudflare's published "always passes"
   Turnstile test secret. `.dev.vars.example` (committed, all-public test values) is what a new
   checkout / the CI E2E job copies to `.dev.vars`.
-- **Deployment**: `cloudflare.config.ts` configures the Cloudflare Worker (`worker.name:
-"tobysmith-uk"`, `entrypoint` pointing at the adapter's own server entrypoint, an `ASSETS`
+- **Deployment**: `cloudflare.config.ts` configures the Cloudflare Worker (name
+  `tobysmith-uk`, `entrypoint` pointing at the adapter's own server entrypoint, an `ASSETS`
   binding, a `send_email` binding named `SEB` with **no** destination address: this repo is
   public, so the real recipient only ever lives in the `EMAIL_TO` secret, never committed,
   `compatibilityFlags: ["global_fetch_strictly_public"]` (not `nodejs_compat`: nothing in the

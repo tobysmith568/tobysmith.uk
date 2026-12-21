@@ -63,6 +63,10 @@ jobs:
             EMAIL_FROM = $env:EMAIL_FROM
             TURNSTILE_SECRET_KEY = $env:TURNSTILE_SECRET_KEY
           }
+          $missing = $secrets.Keys | Where-Object { [string]::IsNullOrWhiteSpace($secrets[$_]) }
+          if ($missing) {
+            throw "Missing or empty GitHub secrets: $($missing -join ', ')"
+          }
           $secrets | ConvertTo-Json | Set-Content -Path "$env:RUNNER_TEMP/secrets.json"
         env:
           EMAIL_TO: ${{ secrets.EMAIL_TO }}

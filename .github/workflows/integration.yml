@@ -16,9 +16,6 @@ defaults:
   run:
     shell: pwsh
 
-env:
-  CF_SEND_TELEMETRY: "false"
-
 jobs:
   lint:
     name: Lint
