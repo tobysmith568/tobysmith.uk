@@ -46,7 +46,7 @@
   "devDependencies": {
     "@license-cop/permissive": "^2.2.1",
     "@playwright/test": "^1.62.1",
-    "@tobysmith568/prettier-config": "^2.1.0",
+    "@tobysmith568/prettier-config": "^3.0.0",
     "@types/node": "^26.0.0",
     "cf": "^1.1.0",
     "eslint": "^10.9.1",
