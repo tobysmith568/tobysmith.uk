@@ -43,29 +43,25 @@ const social = [
     </div>
 
     <ul class="items">
-      {
-        links.map(({ href, label }) => (
-          <li>
-            <a
-              href={href}
-              aria-current={isActive(href) ? "page" : undefined}
-              @click="mobileMenuOpen = false">
-              <span>{label}</span>
-              <Icon name="arrow-right" size={15} />
-            </a>
-          </li>
-        ))
-      }
+      {links.map(({ href, label }) => (
+        <li>
+          <a
+            href={href}
+            aria-current={isActive(href) ? "page" : undefined}
+            @click="mobileMenuOpen = false">
+            <span>{label}</span>
+            <Icon name="arrow-right" size={15} />
+          </a>
+        </li>
+      ))}
     </ul>
 
     <div class="social">
-      {
-        social.map(({ href, label }) => (
-          <a href={href} target="_blank" rel="noopener noreferrer">
-            {label}
-          </a>
-        ))
-      }
+      {social.map(({ href, label }) => (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {label}
+        </a>
+      ))}
     </div>
   </nav>
 </div>

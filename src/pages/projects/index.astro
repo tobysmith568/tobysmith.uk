@@ -23,7 +23,9 @@ const summary = `${count} ${count === 1 ? "project" : "projects"} · all open so
 
     <section class="entry-group">
       <div class="list">
-        {sortedProjects.map(project => <ProjectListItem project={project} showTags />)}
+        {sortedProjects.map(project => (
+          <ProjectListItem project={project} showTags />
+        ))}
       </div>
     </section>
   </div>

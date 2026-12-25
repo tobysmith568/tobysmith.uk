@@ -12,17 +12,23 @@ import Icon from "../Icon.astro";
 <form id="contact-form">
   <div class="fields" x-data="{ name: '', email: '', message: '' }">
     <div class="field">
-      <label class="mono" for="name">name</label>
+      <label class="mono" for="name">
+        name
+      </label>
       <input id="name" x-model="name" type="text" minlength="1" name="name" autocomplete="name" />
     </div>
 
     <div class="field">
-      <label class="mono" for="email">email</label>
+      <label class="mono" for="email">
+        email
+      </label>
       <input id="email" x-model="email" type="email" name="email" autocomplete="email" />
     </div>
 
     <div class="field field--full">
-      <label class="mono" for="message">message</label>
+      <label class="mono" for="message">
+        message
+      </label>
       <textarea id="message" x-model="message" name="message" minlength="1" rows="6"></textarea>
     </div>
 
@@ -34,15 +40,9 @@ import Icon from "../Icon.astro";
     <p id="result-message" class="hidden mono"></p>
 
     <p class="turnstile-terms">
-      This site is protected by Cloudflare Turnstile and the Cloudflare
-      {" "}
-      <Anchor href="https://www.cloudflare.com/privacypolicy/" text="Privacy Policy" />
-      {" "}
-      and
-      {" "}
-      <Anchor href="https://www.cloudflare.com/website-terms/" text="Terms of Service" />
-      {" "}
-      apply.
+      This site is protected by Cloudflare Turnstile and the Cloudflare{" "}
+      <Anchor href="https://www.cloudflare.com/privacypolicy/" text="Privacy Policy" /> and{" "}
+      <Anchor href="https://www.cloudflare.com/website-terms/" text="Terms of Service" /> apply.
     </p>
   </div>
 </form>

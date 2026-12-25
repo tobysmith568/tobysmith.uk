@@ -30,23 +30,22 @@ const summary = `${count} ${count === 1 ? "post" : "posts"} · ${span} · `;
       <p class="eyebrow">blog</p>
       <h1>Blog</h1>
       <p class="summary mono">
-        {summary}<a class="rss" href="/blog/rss.xml" target="_blank" rel="noopener noreferrer"
-          >RSS</a
-        >
+        {summary}
+        <a class="rss" href="/blog/rss.xml" target="_blank" rel="noopener noreferrer">
+          RSS
+        </a>
       </p>
     </div>
 
-    {
-      postsByYear.map(({ year, posts }) => (
-        <section class="entry-group">
-          <h2 class="group-marker">{year}</h2>
-          <div class="list">
-            {posts.map(post => (
-              <BlogListItem post={post} />
-            ))}
-          </div>
-        </section>
-      ))
-    }
+    {postsByYear.map(({ year, posts }) => (
+      <section class="entry-group">
+        <h2 class="group-marker">{year}</h2>
+        <div class="list">
+          {posts.map(post => (
+            <BlogListItem post={post} />
+          ))}
+        </div>
+      </section>
+    ))}
   </div>
 </Layout>

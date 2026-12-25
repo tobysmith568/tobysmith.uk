@@ -26,7 +26,9 @@ const parseableDate = dayjs(termPolicy.data.lastUpdated).format("YYYY-MM-DD");
       <Icon name="arrow-left" size={14} />
       Home
     </a>
-    <time class="mono" datetime={parseableDate}>{humanReadableDate}</time>
+    <time class="mono" datetime={parseableDate}>
+      {humanReadableDate}
+    </time>
   </Fragment>
 
   <Content />

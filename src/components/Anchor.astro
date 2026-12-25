@@ -27,5 +27,6 @@ const isExternal = external || href.startsWith("http");
   href={href}
   class={className}
   target={isExternal ? "_blank" : null}
-  rel={isExternal ? "noopener noreferrer" : null}>{text}</a
->
+  rel={isExternal ? "noopener noreferrer" : null}>
+  {text}
+</a>
