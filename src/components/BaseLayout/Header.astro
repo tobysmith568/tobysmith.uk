@@ -19,17 +19,17 @@ const isActive = (href: string) =>
 
 <header>
   <nav class="wrap bar" x-data="{ mobileMenuOpen: false }" aria-label="Primary">
-    <a class="id" href="/">toby smith</a>
+    <a class="id" href="/">
+      toby smith
+    </a>
 
     <div class="controls">
       <div class="links mono">
-        {
-          links.map(({ href, label }) => (
-            <a href={href} aria-current={isActive(href) ? "page" : undefined}>
-              {label}
-            </a>
-          ))
-        }
+        {links.map(({ href, label }) => (
+          <a href={href} aria-current={isActive(href) ? "page" : undefined}>
+            {label}
+          </a>
+        ))}
       </div>
 
       <button

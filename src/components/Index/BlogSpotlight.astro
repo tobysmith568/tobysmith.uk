@@ -13,7 +13,9 @@ const sortedPosts = featuredPosts.sort((a, b) => a.data.sortWeight - b.data.sort
   <h2 class="eyebrow">Blog</h2>
 
   <div class="list">
-    {sortedPosts.map(post => <BlogListItem post={post} />)}
+    {sortedPosts.map(post => (
+      <BlogListItem post={post} />
+    ))}
   </div>
 
   <a class="more mono" href="/blog">

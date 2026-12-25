@@ -30,7 +30,9 @@ const parseableDate = dayjs(date).format("YYYY-MM-DD");
         <Icon name="arrow-left" size={14} />
         Posts
       </a>
-      <time class="mono" datetime={parseableDate}>{humanReadableDate}</time>
+      <time class="mono" datetime={parseableDate}>
+        {humanReadableDate}
+      </time>
     </div>
 
     <article>

@@ -13,7 +13,9 @@ const sortedProjects = featuredProjects
   <h2 class="eyebrow">Projects</h2>
 
   <div class="list">
-    {sortedProjects.map(project => <ProjectListItem project={project} />)}
+    {sortedProjects.map(project => (
+      <ProjectListItem project={project} />
+    ))}
   </div>
 
   <a class="more mono" href="/projects">

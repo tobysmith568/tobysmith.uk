@@ -40,44 +40,38 @@ const linkList = [
     <article>
       <div class="entry-head">
         <div class="identity">
-          {
-            projectImgSrc && (
-              <img
-                class="logo"
-                src={projectImgSrc.src}
-                width={projectImgSrc.width}
-                height={projectImgSrc.height}
-                alt=""
-              />
-            )
-          }
+          {projectImgSrc && (
+            <img
+              class="logo"
+              src={projectImgSrc.src}
+              width={projectImgSrc.width}
+              height={projectImgSrc.height}
+              alt=""
+            />
+          )}
 
           <div class="text">
             <h1>{title}</h1>
             <p class="tagline">{tagLine}</p>
 
-            {
-              tags && tags.length > 0 && (
-                <ul class="tags">
-                  {tags.map(tag => (
-                    <li>{tag}</li>
-                  ))}
-                </ul>
-              )
-            }
+            {tags && tags.length > 0 && (
+              <ul class="tags">
+                {tags.map(tag => (
+                  <li>{tag}</li>
+                ))}
+              </ul>
+            )}
 
-            {
-              linkList.length > 0 && (
-                <div class="links mono">
-                  {linkList.map(({ label, href }) => (
-                    <a href={href} target="_blank" rel="noopener noreferrer">
-                      {label}
-                      <Icon name="arrow-up-right" size={13} />
-                    </a>
-                  ))}
-                </div>
-              )
-            }
+            {linkList.length > 0 && (
+              <div class="links mono">
+                {linkList.map(({ label, href }) => (
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    {label}
+                    <Icon name="arrow-up-right" size={13} />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

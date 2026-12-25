@@ -18,7 +18,9 @@ const parseableDate = dayjs(date).format("YYYY-MM-DD");
 <article class="item">
   <a href={"/blog/" + slug}>
     <div class="body">
-      <time class="mono" datetime={parseableDate}>{humanReadableDate}</time>
+      <time class="mono" datetime={parseableDate}>
+        {humanReadableDate}
+      </time>
       <h2>{title}</h2>
       <p>{description}</p>
     </div>
