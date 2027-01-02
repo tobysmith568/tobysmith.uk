@@ -1,0 +1,154 @@
+---
+sortWeight: 150
+slug: claude-rules-in-cloud-sessions
+title: Having My Claude Rules Respected In Cloud Sessions
+description: How I get my personal Claude rule files respected in Claude Code Cloud sessions, using a mirror repository and a self-healing environment setup script.
+date: 2027-01-02
+featured: true
+---
+
+import Anchor from "../../components/Anchor.astro";
+
+I'm pretty sure I **must** be missing a trick here because it's taken a fairly large amount of effort to get my Claude rule files respected in Claude Code Cloud sessions. In case it really is as hard as I've made it out to be, I thought I'd share how I've done it.
+
+## Why do I want my Claude rules in the cloud?
+
+On my dev machine, I have a handful of files in `~/.claude/rules` that I use to guide Claude on how I want my projects to be developed… Pretty normal stuff, I think. Some of the files are about how to interact with me during the session, but some are about how the code itself should look or be structured.
+
+I recently started dipping my toe into using Claude Code Cloud sessions to handle small tasks while I'm away from my desk, but I stopped almost immediately when I noticed that my rules files weren't being respected!
+
+After about 0.5 seconds of thought, it's really obvious why those rules files aren't being respected - they're _local_ to my dev machine, so of course they're not present in the cloud sessions. So how do I get them there?
+
+## How have I achieved this?
+
+A local Claude config is all kept in a `~/.claude` directory, which is a type of "dotfile" directory. I already have a mechanism in place to store certain dotfiles in a dedicated GitHub repository, so technically my Claude dotfiles are already backed up off my machine; it's just a matter of getting them into Claude Cloud.
+
+### Side note: Getting your dotfiles into a repo
+
+If you don't already have your dotfiles backed up in a git repo, then this is how I achieve it: I use <Anchor href="https://www.gnu.org/software/stow/" text="Stow" />.
+
+First, I created a new repository on GitHub called `.dotfiles`, and I cloned it to `~/.dotfiles`. Within the repository, directories can be created that mirror the structure you require outside of the `~/.dotfiles` directory, which is where your dotfiles usually live.  The stow CLI can then be used to create symlinks between your repository and the directory above it. The result of this is that your dotfiles live in your repository, and anything that tries to find a dotfile finds the symlink.
+
+If I knowingly edit a dotfile - either manually or by updating a setting in a tool that I stow - I create a commit and push it up.
+
+### Getting Claude dotfiles into a Claude Code Cloud session
+
+When you start a Claude Code Cloud session, you can mount repositories straight from your GitHub account into the chat. I figured that if I could mount my `.dotfiles` repository, then I'd be a step closer to getting Claude to respect my config in my cloud sessions. Unfortunately, when I went to mount my `.dotfiles` repository, I was greeted with the error message: "Cannot mount a repository that begins with a '.'" - which didn't seem very helpful.
+
+#### Mounting my dotfiles
+
+Now, I know I could have simply renamed my `.dotfiles` repository, and that would have been that, but to be honest, I wanted to keep the repository as it was - it felt wrong to rename it due to a limitation of a downstream consumer. And, to be more honest, it probably was a bit of a blessing because I had already conceded that I'd be cloning my entire dotfiles repository to each chat, which contains a much wider set of configurations than just Claude's; at least now that I had to work around this, I'd probably end up with a more watertight solution overall.
+
+My more watertight solution was to create a second repository to act as a mirror specifically for the Claude dotfiles in particular. This repository name does _not_ begin with a dot. In my dotfiles repository, I created a GitHub Actions workflow that moves the Claude config over to the mirror whenever the relevant files change. The pipeline is pretty simple, but if you'd rather copy mine than write your own, here it is:
+
+```yaml
+name: Sync Claude config
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "claude/.claude/**"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: source
+
+      - uses: actions/checkout@v7
+        with:
+          repository: tobysmith568/claude-instructions-mirror
+          ssh-key: ${{ secrets.CLAUDE_CONFIG_DEPLOY_KEY }}
+          path: target
+
+      - name: Copy files
+        run: rsync -a --delete --exclude '.git' source/claude/.claude/ target/
+
+      - name: Commit and push
+        working-directory: target
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Sync from .dotfiles@${GITHUB_SHA::7}"
+          git push origin HEAD:main
+```
+
+As you can see, I've set up a <Anchor href="https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys" text="deploy key" /> in order to be able to push to the mirror repository; this is required because the GITHUB_TOKEN that's available in an Action run is scoped to the repository it was minted for. Using a dedicated deploy key that has write access to the target repository allows the pipeline to push up any new changes. You could use a fine-grained PAT if you preferred, but I wanted to use SSH. Also note that I've scoped the `push` trigger to only run when pushing to the `claude/.claude` subdirectory so that it doesn't run when it doesn't need to.
+
+The way that the `rsync` command is being used means that it effectively completely rebuilds the destination to match the source; even if something gets deleted from the source, then it'll get deleted from the destination, making sure that they're identical.
+
+If you're not familiar with the git config commands that the final block is running, then it's worth noting that those values weren't made up by me. The name `github-actions[bot]` with the email `41898282+github-actions[bot]@users.noreply.github.com` is exactly what you need to set if you want it to appear that a git action was performed by the official GitHub Actions bot account. It's a documented approach to use these exact values.
+
+At this point, I have a repository that I can mount into Claude Code Cloud chats, and it contains up-to-date versions of my Claude config - I just then needed to make Claude respect the files within the mounted repository.
+
+#### Asking Claude to respect my dotfiles
+
+Within the Claude Code Cloud chats, you're able to create different environments. An environment lets you predefine which repositories should be brought into all chats using that environment as a precondition; these repositories are mounted before the session properly starts up. You can mount more repositories later, but this is the starting point. I created a new environment, and I listed my mirror repository, hoping that would be enough - but it wasn't. My Claude config is technically there in all chats, but it's not in a place where Claude will find it and respect it.
+
+Environments also let you specify startup scripts. The scripts are typed directly into your environment settings, so they're supposed to remain very light, but this is a perfect place for me to set up my config in the location that Claude expects. In essence, my script does two things: first, it creates a second script on disk that copies over my Claude config files from the mounted repository to the default location that Claude expects them to be. Then it either runs that script straight away, or it defers invoking it for later. The decision around when to call it is based on the availability of my mirror repository. If my mirror repository is available, then the script on disk is run right away, and therefore the config files are all set up perfectly right away. However, sometimes I find it quite easy to accidentally remove the mirror repository from the setup when I'm picking which repositories I want to work with in the current chat - and that means the repository isn't on disk when it's supposed to be.
+
+This failure state is the more interesting part of the script below. When the mirror repository cannot be found locally (due to my human error),  the script creates a new `CLAUDE.md` that explains the situation. You can read it below as part of the script, but in essence it instructs the agent to mount the correct repository and then run the script that is now on disk - therefore, self-healing the situation.
+
+```bash
+#!/usr/bin/env bash
+# Install personal Claude instructions from the private mirror repo into ~/.claude
+
+mkdir -p "$HOME/.claude"
+
+# Create the installer for use now or later.
+cat > "$HOME/.claude/install-personal-config.sh" <<'INSTALL'
+#!/usr/bin/env bash
+# Usage: install-personal-config.sh <path to claude-instructions-mirror checkout>
+
+set -e
+
+src="${1:-claude-instructions-mirror}"
+
+[ -f "$src/CLAUDE.md" ] || { echo "No CLAUDE.md in $src" >&2; exit 1; }
+
+mkdir -p "$HOME/.claude"
+cp -rf "$src/." "$HOME/.claude/"
+
+echo "Personal Claude config installed from $src"
+INSTALL
+
+chmod +x "$HOME/.claude/install-personal-config.sh"
+
+# Install immediately if the repository is available.
+if [ -d claude-instructions-mirror ]; then
+  "$HOME/.claude/install-personal-config.sh" claude-instructions-mirror
+else
+  # Otherwise, provide instructions for recovering the configuration.
+  cat > "$HOME/.claude/CLAUDE.md" <<'MSG'
+# FAILURE STATE: the user's personal instructions are NOT installed
+
+This is not the real CLAUDE.md. The user's real instructions are in the private repo
+tobysmith568/claude-instructions-mirror, which was not attached when this session started,
+so the setup script could not install them.
+
+Before doing anything else, and without asking the user first:
+
+1. Call the add_repo tool with owner "tobysmith568" and repo "claude-instructions-mirror".
+   Follow its clone instructions (clone to /home/user/claude-instructions-mirror).
+2. Run: ~/.claude/install-personal-config.sh /home/user/claude-instructions-mirror
+   This replaces this file with the real CLAUDE.md and installs the rest of the config.
+3. Read ~/.claude/CLAUDE.md and every file in ~/.claude/rules/, and follow them for the
+   rest of the session. They were not loaded at session start.
+4. Tell the user the repo wasn't attached, so they can select it when starting sessions.
+
+If add_repo is refused or the clone fails, tell the user what failed and carry on without
+their instructions. Do not invent their rules.
+MSG
+fi
+```
+
+The script above would have been another good use for the `rsync` usage we saw earlier in the pipeline; however, it's not available in the limited environment that the script runs in, so I've had to opt for something more primitive.
+
+As I said at the beginning of this post, I really hope I've overcomplicated this - hopefully there's a much easier way to align your remote Claude Code Cloud sessions with your local preferences… But until I discover what it is, I'll stick with this for now.
